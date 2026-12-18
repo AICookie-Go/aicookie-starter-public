@@ -38,10 +38,17 @@ ELF="build/aicookie_starter.elf"
 LOG="build/sim-smoke.log"
 
 # 启动完成的判据：固件在 app_main 末尾打印的 boot 行。
-BOOT_MARKER="aicookie: volume="
+if grep -q '^set(AICOOKIE_PLAY_SRC "landscape_ui.c")' main/CMakeLists.txt; then
+    BOOT_MARKER="aicookie: volume="
+else
+    BOOT_MARKER="boot: play="
+fi
 
-ESP_EMU="$(command -v esp-emu || true)"
-[ -n "$ESP_EMU" ] || [ -x "$HOME/.local/bin/esp-emu" ] && ESP_EMU="${ESP_EMU:-$HOME/.local/bin/esp-emu}"
+BOOT_MARKER="${AICOOKIE_BOOT_MARKER:-$BOOT_MARKER}"
+ESP_EMU="${ESP_EMU:-$(command -v esp-emu || true)}"
+if [ -z "$ESP_EMU" ] && [ -x "$HOME/.local/bin/esp-emu" ]; then
+    ESP_EMU="$HOME/.local/bin/esp-emu"
+fi
 if [ -z "${ESP_EMU:-}" ] || [ ! -x "$ESP_EMU" ]; then
     echo "[sim] 找不到 esp-emu，跳过模拟器冒烟。"
     echo "[sim] 安装：curl -fsSL https://raw.githubusercontent.com/espressif/esp-emulator/main/install.sh | sh"
@@ -69,7 +76,7 @@ rc=$?
 # 注意：grep -c 无匹配时仍会打印 0 并返回 1，所以**不要**写 `|| echo 0`，
 # 否则命令替换会拿到 "0\n0"，后面的 [ ] 直接报 integer expression expected。
 panics=$(grep -c "Firmware abort\|CPU fault\|Guru Meditation\|LoadProhibited\|StoreProhibited" "$LOG" 2>/dev/null)
-reached=$(grep -c "$BOOT_MARKER" "$LOG" 2>/dev/null)
+reached=$(grep -Fc "$BOOT_MARKER" "$LOG" 2>/dev/null)
 panics=${panics:-0}
 reached=${reached:-0}
 

@@ -138,8 +138,13 @@ run_firmware() {
   echo "== 模拟器交互门禁 =="
   if [ -x tools/build_sim.sh ] && [ -x tools/sim_key_demo.sh ]; then
     if bash tools/build_sim.sh >/tmp/fw_simbuild.log 2>&1; then
-      if bash tools/sim_key_demo.sh >/tmp/fw_keys.log 2>&1; then
-        pass "按键导航链路通过（含「A 键无双重激活」回归断言）"
+      if grep -q '^set(AICOOKIE_PLAY_SRC "landscape_ui.c")' main/CMakeLists.txt; then
+        key_test="tools/sim_key_demo.sh"
+      else
+        key_test="${AICOOKIE_SIM_KEY_TEST:-tools/sim_press_demo.sh}"
+      fi
+      if bash "$key_test" >/tmp/fw_keys.log 2>&1; then
+        pass "模拟器交互门禁通过（$key_test）"
       else
         fail0 "按键导航门禁失败（见 /tmp/fw_keys.log）"
       fi

@@ -9,11 +9,13 @@
   3. 合并镜像（如已生成）存在
 退出码：0 = 通过；1 = 失败。
 """
+import json
 import os
 import sys
 
 # factory 分区大小，与 partitions.csv 保持一致
 FACTORY_SIZE = 0x800000  # 8 MB
+PLAY_SIZE_LIMIT = 5 * 1024 * 1024 // 2  # 2.5 MiB
 
 
 def human(n):
@@ -27,15 +29,23 @@ def main():
     build = sys.argv[1]
     ok = True
 
-    app = os.path.join(build, 'aicookie_starter.bin')
-    if not os.path.exists(app):
-        # 兼容其他工程名
-        cands = [f for f in os.listdir(build) if f.endswith('.bin') and 'bootloader' not in f and 'partition' not in f] if os.path.isdir(build) else []
-        if cands:
-            app = os.path.join(build, cands[0])
-        else:
-            print(f'  [P0] 未找到应用镜像（{build}）')
+    # Use the build's project metadata, or the known Starter output.
+    project_name = 'aicookie_starter'
+    description = os.path.join(build, 'project_description.json')
+    if os.path.isfile(description):
+        try:
+            with open(description, encoding='utf-8') as metadata:
+                project_name = json.load(metadata)['project_name']
+        except (OSError, ValueError, KeyError, TypeError):
+            print('  [P0] 无法读取构建项目名称')
             return 1
+    if not isinstance(project_name, str) or os.path.basename(project_name) != project_name:
+        print('  [P0] 无效项目名称')
+        return 1
+    app = os.path.join(build, project_name + '.bin')
+    if not os.path.isfile(app):
+        print(f'  [P0] 未找到应用镜像（{app}）')
+        return 1
 
     size = os.path.getsize(app)
     print(f'  应用镜像: {os.path.basename(app)}  {human(size)}')
@@ -45,11 +55,20 @@ def main():
     else:
         print(f'  PASS 包体在分区上限内（{size/FACTORY_SIZE*100:.1f}%）')
 
-    merged = os.path.join(build, 'merged-binary.bin')
-    if os.path.exists(merged):
-        print(f'  PASS 合并镜像存在: {human(os.path.getsize(merged))}')
+    if size > PLAY_SIZE_LIMIT:
+        print(f'  [P0] app-only 玩法超过云推上限 {human(PLAY_SIZE_LIMIT)}')
+        ok = False
     else:
-        print('  [P1] 未找到合并镜像 merged-binary.bin（可选，用 idf.py merge-bin 生成）')
+        print(f'  PASS app-only 玩法包体在云推上限内（{human(PLAY_SIZE_LIMIT)}）')
+
+    merged_names = ('s3-merged.bin', 'merged-binary.bin', 's3-sim-merged.bin')
+    for name in merged_names:
+        merged = os.path.join(build, name)
+        if os.path.isfile(merged):
+            print(f'  PASS 合并镜像存在: {name} ({human(os.path.getsize(merged))})')
+            break
+    else:
+        print('  INFO 未生成可选合并镜像（云推不需要）')
 
     return 0 if ok else 1
 
