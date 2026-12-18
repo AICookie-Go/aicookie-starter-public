@@ -1,12 +1,12 @@
 # AICookie 创作者仓库（aicookie-starter）
 
-> **把它推上掌机，玩起来。** 简单开放，人人可造。
+> **先做出一局能玩的，再上掌机。**
 >
-> 本仓库是 AICookie 掌机的**创作者基线**：一个可编译上机的最小固件 + 官方模板 + 一套玩法规范，让创作者（含用 AI 创作的人）能把一个想法变成能推上掌机的玩法。
+> 这是 AICookie 掌机的**公开创作 Starter**：提供最小固件工程、玩法模板和验证脚本。参加工作坊请先读 [AICookie M1 创作指南](docs/development/m1-workshop.md)，里面有直接复制给 WorkBuddy 或 Codex 的指令。
 
 ## 这是什么
 
-一个 **ESP32-S3** 固件工程。fork 之后**直接编译就能上机**——不需要从零搭环境、不需要猜硬件接口。
+一个 **ESP32-S3** 固件练习工程。可做环境自检、模板编译与模拟验证。它不是正式 M1 玩法 SDK：旧引脚、分区和生成的固件不得用于正式 M1 上传或烧录。
 
 ```
 components/input_abstraction/   按键输入抽象层（A/B/AUX → LVGL keypad，FSM + 消抖 + 事件总线）
@@ -26,7 +26,8 @@ tools/                          门禁脚本（仓库规则 / 主机测试 / 固
 
 | 我想要…… | 从这里开始 |
 |---|---|
-| 让 AI 帮我开发自定义玩法 | `AGENTS.md` · `docs/development/ai-guide.md` · `skills/README.md` |
+| 第一次用 AI 做 M1 玩法 | [M1 创作指南与可复制提示词](docs/development/m1-workshop.md) |
+| 让 AI 帮我开发 Starter 练习 | `AGENTS.md` · `docs/development/ai-guide.md` · `skills/README.md` |
 | 了解玩法规范（能做什么/不能做什么/怎么上架） | `docs/platform/玩法规范.md` |
 | 准备环境、编译固件 | `docs/development/engineering/environment-setup.md` · `build-and-test.md` |
 | 了解硬件、参与贡献 | `docs/hardware-design/specifications.md` · `docs/contribution/README.md` |
@@ -60,12 +61,12 @@ source "$IDF_PATH/export.sh"
 ./tools/sim_ui_shot.sh build/ui.png      # 出 PNG
 ./tools/sim_press_demo.sh                # 按 A，断言画面变化
 
-# 6. 有板再烧（需要设备 + 明确授权）
-idf.py -B build -p /dev/tty.usbmodem* flash monitor
 ```
 
 > 先激活本机 ESP-IDF 6.0.1 环境，再运行脚本；
 > 想显式指定可用 `AICOOKIE_IDF_PATH` / `AICOOKIE_PY_ENV` / `AICOOKIE_ROM_ELF_DIR` / `AICOOKIE_XTENSA_BIN`。
+
+工作坊：做到能编译、能模拟验证即可。正式 M1 安装按配套 SDK 和 [M1 创作指南](docs/development/m1-workshop.md) 走 Launcher 玩法安装流程，不使用这里的固件。
 
 ## 做一个新玩法
 
