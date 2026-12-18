@@ -27,6 +27,10 @@
 | [play-device-test](play-device-test/SKILL.md) | 获得授权后识别目标、刷写指定固件，区分串口日志与实机验收。 |
 | [play-debug](play-debug/SKILL.md) | 依据日志和匹配符号，诊断崩溃、内存、中文空白及外设故障。 |
 
+### 工作坊入口（按需）
+
+[圣诞工作坊 WorkBuddy Skill](aicookie-christmas-workshop/SKILL.md) 是公开 Starter 与正式 M1 玩法之间的引导层，不替代上面的五个开发技能。安装 ZIP、操作截图见[工作坊指南](https://my.feishu.cn/docx/GckGdQwddoydbBxaKQwcyDOLnEg#doxcnGz0F69aZ7RhkQfFdgkJ8Od)；本仓只同步文本源。
+
 ### 发布后（按需）
 
 | 技能 | 功能 |
