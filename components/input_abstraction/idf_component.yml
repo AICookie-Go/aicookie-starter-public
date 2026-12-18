@@ -1,0 +1,5 @@
+dependencies:
+  idf: ">=5.4"
+  # 与现有 esp_brookesia 固件保持同一 LVGL 大版本；
+  # input_lvgl.c 仍对 8.x / 9.x 做了 API 兼容。
+  lvgl/lvgl: "^8.4.0"

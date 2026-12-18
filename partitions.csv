@@ -1,0 +1,16 @@
+﻿# AICookie 掌机 · 创作者基线分区表
+#
+# 目标：ESP32-S3，外挂 16 MB Flash。
+# 保持最小化：NVS + PHY 数据 + 一个 factory 应用。
+# 派生玩法可以自行改这个布局，但必须验证结果表；不要把产品专属分区
+# 变成强制模板契约。
+#
+# 真机完整布局（由 Launcher 与板型配置决定，基线不含玩法区）：
+#   玩法区约 12 MB，最多 8 个玩法（含预装 5 个）。
+#   小程序侧按「ESP32-S3 5 分区 × 2.5 MB」做包体拦截提示，
+#   最终槽数与单槽容量以板型配置为准（待固件维护者确认）。
+#
+# Name,     Type, SubType, Offset,   Size,     Flags
+nvs,        data, nvs,     0x11000,  0x6000,
+phy_init,   data, phy,     0x17000,  0x1000,
+factory,    app,  factory, 0x20000,  0x800000,

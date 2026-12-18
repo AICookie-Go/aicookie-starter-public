@@ -1,0 +1,29 @@
+# 构建产物
+build/
+build-*/
+managed_components/
+dependencies.lock
+sdkconfig
+sdkconfig.old
+sdkconfig.s3
+sdkconfig.s3.old
+# 模拟器专用配置（tools/build_sim.sh 生成）
+sdkconfig.sim
+sdkconfig.sim.old
+sdkconfig.sim.defaults
+__pycache__/
+
+# 主机测试产物
+tests/*.out
+tests/build/
+
+# 系统文件
+.DS_Store
+*.swp
+*~
+
+# 不提交：凭据、设备密钥、私钥、未脱敏日志
+*.pem
+*.key
+*.bin
+!assets/**/*.bin

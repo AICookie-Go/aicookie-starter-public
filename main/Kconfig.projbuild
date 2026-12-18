@@ -1,0 +1,27 @@
+menu "AICookie 板级配置"
+
+    config AICOOKIE_SIM_PANEL
+        bool "启用模拟器专用面板引脚（board_pins_sim.h）"
+        default n
+        help
+            打开后，在真板引脚表尚未交付（BOARD_PINS_READY == 0）时，
+            固件会用 main/board_pins_sim.h 里那组**仅供仿真**的引脚初始化
+            SPI 面板，这样 esp-emu + cosim lcd-view 就能把 UI 渲染成 PNG，
+            在没有 S3 开发板时验证「画面画对了没」。
+
+            这组引脚没有任何硬件依据，**绝不能**用于真板。真板引脚表交付后，
+            改 board_pins.h 并置 BOARD_PINS_READY=1，本开关自动失效。
+
+    config AICOOKIE_BLE_PROV
+        bool "启用 BLE 配网（NimBLE GATT server）"
+        default y
+        help
+            真板与普通构建默认开启：上电后广播 SN，供小程序走「扫码即连」配网。
+
+            **模拟器构建必须关掉**（tools/build_sim.sh 会写 CONFIG_AICOOKIE_BLE_PROV=n）：
+            esp-emu 只模拟芯片与部分外设，没有 BLE 射频，NimBLE 在 host/controller
+            同步阶段会失败。关掉后固件不会尝试起 BLE，模拟器门禁才能验 UI 与按键。
+
+            注意：关掉本开关不影响 Wi-Fi 与云端任务，只去掉配网通道。
+
+endmenu

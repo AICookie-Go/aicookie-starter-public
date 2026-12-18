@@ -1,0 +1,95 @@
+config INPUT_ABSTRACTION_ENABLE
+    bool "Input abstraction layer (physical keys -> LVGL keypad)"
+    default y
+    help
+        Provide debounced A/B/AUX key input with click/double/long/repeat
+        events and an LVGL keypad indev. Disable if the board has no keys
+        and no keypad navigation is needed.
+
+if INPUT_ABSTRACTION_ENABLE
+
+config INPUT_ABSTRACTION_ENABLE_LVGL
+    bool "Register an LVGL keypad input device"
+    default y
+    help
+        Needs lvgl component. Touch indev is left untouched; a second
+        keypad indev is registered alongside it.
+
+config INPUT_KEY_A_GPIO
+    int "Key A GPIO (-1 = disabled)"
+    default -1
+    help
+        Set to the actual GPIO after hardware pinout is locked.
+        Leave -1 until the S3 board pinout is delivered (the repository
+        does not define pins on its own).
+
+config INPUT_KEY_A_ACTIVE_LOW
+    bool "Key A is active-low (pressed = GND)"
+    default y
+
+config INPUT_KEY_B_GPIO
+    int "Key B GPIO (-1 = disabled)"
+    default -1
+
+config INPUT_KEY_B_ACTIVE_LOW
+    bool "Key B is active-low (pressed = GND)"
+    default y
+
+config INPUT_KEY_AUX_GPIO
+    int "Aux key 1 GPIO (-1 = disabled)"
+    default -1
+
+config INPUT_KEY_AUX_ACTIVE_LOW
+    bool "Aux key 1 is active-low (pressed = GND)"
+    default y
+
+config INPUT_KEY_AUX2_GPIO
+    int "Aux key 2 GPIO (-1 = disabled)"
+    default -1
+    help
+        Second aux key (BOARD_KEY_AUX2, GPIO18 on the S3 board).
+        Part of the 8 player-visible keys; side keys and power stay
+        outside this component on purpose.
+
+config INPUT_KEY_AUX2_ACTIVE_LOW
+    bool "Aux key 2 is active-low (pressed = GND)"
+    default y
+
+config INPUT_ABSTRACTION_POLL_MS
+    int "Polling period (ms)"
+    default 5
+    range 1 50
+
+config INPUT_ABSTRACTION_DEBOUNCE_MS
+    int "Debounce time (ms)"
+    default 20
+    range 0 200
+
+config INPUT_ABSTRACTION_LONG_PRESS_MS
+    int "Long press threshold (ms)"
+    default 600
+    range 100 5000
+
+config INPUT_ABSTRACTION_DOUBLE_CLICK_MS
+    int "Double-click window (ms)"
+    default 300
+    range 100 1000
+
+choice INPUT_ABSTRACTION_CLICK_MODE
+    prompt "CLICK emit timing"
+    default INPUT_ABSTRACTION_CLICK_IMMEDIATE
+    help
+        Immediate emits CLICK on release with zero latency (double-click is
+        emitted additionally). Wait mode delays CLICK until the double-click
+        window expires, so a double-click never confirms twice.
+config INPUT_ABSTRACTION_CLICK_IMMEDIATE
+    bool "Immediate (zero latency, double-click emitted additionally)"
+config INPUT_ABSTRACTION_CLICK_WAIT_DOUBLE
+    bool "Wait for double-click window (menu confirm, no double action)"
+endchoice
+
+config INPUT_ABSTRACTION_LOG_EVENTS
+    bool "Log every key event at debug level"
+    default n
+
+endif
