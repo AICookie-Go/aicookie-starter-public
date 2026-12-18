@@ -8,6 +8,8 @@
 2. 复制下面的指令，填一句想做的玩法。还没想好就留空，让 Agent 先问你。
 3. 先预览，再考虑上机。没有设备不用先登录、绑定或连接 USB。会前设置、截图和入门练习见[飞书工作坊指南](https://my.feishu.cn/docx/GckGdQwddoydbBxaKQwcyDOLnEg)。
 
+WorkBuddy 安装使用飞书附件；可查看[同版本 Skill 文本](../../skills/aicookie-christmas-workshop/SKILL.md)。
+
 ### 复制给 Agent
 
 ```text
