@@ -5,6 +5,6 @@ set(AICOOKIE_PLAY_SRC "landscape_ui.c")
 
 idf_component_register(
     SRCS "${AICOOKIE_PLAY_SRC}" "board_port.c"
-    INCLUDE_DIRS "."
+    INCLUDE_DIRS "." "../plays/counter"
     REQUIRES esp_lcd esp_driver_spi esp_timer esp_hw_support input_abstraction ble_provision
 )

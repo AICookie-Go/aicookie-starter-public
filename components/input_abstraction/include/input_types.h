@@ -37,6 +37,11 @@ typedef enum {
     INPUT_KEY_MAX   = 8,
 } input_key_t;
 
+static inline bool input_key_is_direction(input_key_t key)
+{
+    return key >= INPUT_KEY_UP && key <= INPUT_KEY_RIGHT;
+}
+
 /** 按键语义事件。PRESS/RELEASE 是原始电平边沿，其余由 FSM 合成。 */
 typedef enum {
     INPUT_EVT_PRESS        = 0,  /**< 按下瞬间（通常送给 LVGL） */

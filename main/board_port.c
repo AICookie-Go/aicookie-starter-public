@@ -161,6 +161,7 @@ static bool init_display(void)
 
 void board_port_init(void)
 {
+    ESP_LOGI(TAG, "profile=%s (practice only)", BOARD_PINS_READY ? "starter-draft" : "simulation-fallback");
     lv_init();
     const bool real_panel = init_display();
 

@@ -1,56 +1,22 @@
-# 环境准备（Environment Setup）
+# AICookie 独立环境配置教程
 
-> 目标：ESP-IDF 环境就绪，能正常构建 AICookie 玩法固件。**不覆盖其他安装，不假定能访问 USB。**
+首次浏览器试玩只需要 Python 3.9+ 和浏览器，运行 `python3 tools/aicookie.py preview`。准备 S3 练习固件时才使用 ESP-IDF。环境安装可独立完成，项目无需重复下载。
 
-## 一、目标平台与所需 IDF
+## 自检与版本
 
-| 目标 | 芯片 | IDF 版本 | 用途 |
-|---|---|---|---|
-| **S3（真目标）** | **ESP32-S3**（带 PSRAM，外挂 16 MB Flash） | **6.0.x** | 公开 Starter 模板编译与验证；不是正式 M1 安装包 |
+- 统一 ESP-IDF **6.0.1**、ESP32-S3 和 LVGL 8.4.0。版本事实集中在仓库根目录 `project.json`，CI 固定对应镜像。
+- Mac/Linux 使用 `python3 tools/aicookie.py doctor`。Windows PowerShell 使用 `py -3 tools/aicookie.py doctor`，先在乐鑫 ESP-IDF 安装器对应终端激活已有环境。
+- 自检分别报告浏览器、主机编译器、S3 工具链、模拟器和 M1 正式安装。缺少 S3 环境不影响浏览器试玩。
+- 已有正确的激活环境直接复用；其他版本保留。若缺少工具，按 [Espressif 安装指南](https://docs.espressif.com/projects/esp-idf/en/v6.0.1/esp32s3/get-started/index.html) 安装 6.0.1。
+- 仅缺少环境时下载，使用官方安装器或指定版本源码及对应依赖，避免改全局 PATH。
+- 修改 C 后浏览器热更新可选使用 [WASI SDK 35](https://github.com/WebAssembly/wasi-sdk/releases/tag/wasi-sdk-35)，解压后设置 WASI_SDK_PATH。预置 Wasm 试玩无需安装。
 
-> **真机是 S3。** 硬件规格见 `docs/hardware-design/specifications.md`（转写自上游权威页《硬件与底层驱动》）。
->
-> IDF 6.0.1 自带统一 `xtensa-esp-elf` 工具链（含 `xtensa-esp32s3-elf-*`，本机为 16.1.0），
-> 不需要单独安装 target 专属的交叉编译器。
+## 国内网络
 
-## 二、检查顺序
+下载前先尝试当前网络和已有缓存。如果官方 GitHub 下载困难，使用乐鑫官方 Gitee 镜像或官方 ESP-IDF 下载页，确认版本与子模块一致。工具归档下载可在当前终端使用 `IDF_GITHUB_ASSETS=dl.espressif.cn/github_assets`；PyPI 可选 `PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple`。网络失败时保留已经下载的缓存，检查具体失败项再重试。镜像的可用性随网络变化，使用前检测。避免改写全局 Git URL。
 
-1. 确认 IDF 6.x 已装且能 `idf.py --list-targets` 列出 `esp32s3`。
-2. 确认 xtensa 工具链（`xtensa-esp32s3-elf-gcc`）与 ROM ELF 就位。
-3. 缺什么装什么，**保留已有环境与其他版本**。
-4. 验证：能跑通一次 `./tools/build_all.sh`（ELF 架构校验为 Xtensa）。
+## 构建
 
-## 三、本机路径常量
+使用 `python3 tools/aicookie.py build` 或兼容的 `tools/build_all.sh`。首次构建自动配置 S3，日常修改复用目录。SDK 或默认配置变化时工具要求保留旧目录并重新配置。仿真使用单独的 build-sim 和 sdkconfig.sim。
 
-全部集中在 `tools/build_all.sh` 顶部，**换机器只改那几行**：
-
-```bash
-IDF_S3=$HOME/esp/esp-idf-v6.0.1
-PY_S3=$HOME/.espressif-v5.5.1/python_env/idf6.0_py3.14_env
-ROM_S3=$HOME/.espressif/tools/esp-rom-elfs/20260528
-XTENSA_S3=$HOME/.espressif/tools/xtensa-esp-elf/esp-16.1.0_20260609/xtensa-esp-elf/bin
-```
-
-## 四、常见缺项
-
-| 现象 | 处置 |
-|---|---|
-| `idf.py` 找不到 | 激活对应 IDF 环境；或直接用 `build_all.sh`（它自己设 PATH） |
-| `virtual environment ... not found` | export.sh 按当前 `python3` 版本推导 venv 名，与实际不符。**显式指定** `IDF_PYTHON_ENV_PATH=<实际 venv 路径>`，不要盲目重装 |
-| 组件报 `driver/gpio.h` not in requirements | 组件 CMakeLists 的 `REQUIRES` 要写具体驱动组件（如 `esp_driver_gpio`），不能写聚合名 `driver` |
-| 编错目标却报成功 | `build_all.sh` 会校验 ELF 架构（S3 = Xtensa），架构不符直接失败 |
-| USB 访问受限 | 说明限制，指导作者在本机烧录，不声称设备未连接 |
-
-> 环境准备**不授权烧录**。烧录需单独的明确同意。
-
-## 五、经 wb-run 跑长编译（本机约定）
-
-长编译走 `wb-run`，脱离客户端会话生命周期，避免退出时被 task reaper 杀掉：
-
-```bash
-~/bin/wb-run s3-build "cd <repo> && bash tools/build_all.sh"
-~/bin/wb-tail s3-build
-```
-
-注意：`wb-run` 的独立 session 会继承 WorkBuddy 沙箱注入的 `PYTHONPATH`（含 `sitecustomize.py` shim），
-broker 关闭后 Python 一 import 就报 `_BrokerProtocolError`。`build_all.sh` 已在开头统一 `unset` 这些变量。
+正式 M1 应用由匹配 SDK 和 Launcher 负责，公开练习环境不包含正式硬件适配。

@@ -8,50 +8,29 @@ on:
 
 jobs:
   build:
-    # 交付目标是 ESP32-S3（硬件规格见 docs/hardware-design/specifications.md，
-    # 转写自上游权威页《硬件与底层驱动》）。编译成功后额外校验 ELF 架构，
-    # 防止"编了个别的 target 还报成功"。
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - target: esp32s3
-            idf: release-v6.0
-            build_dir: build
-            elf_arch: Xtensa
     runs-on: ubuntu-latest
-    container: espressif/idf:${{ matrix.idf }}
+    container: espressif/idf:v6.0.1
     steps:
       - uses: actions/checkout@v4
         with:
-          submodules: 'recursive'
-      - name: Build for ${{ matrix.target }}
+          submodules: recursive
+      - name: Build practice demo
         shell: bash
         run: |
-          . $IDF_PATH/export.sh
-          idf.py -B ${{ matrix.build_dir }} set-target ${{ matrix.target }} build
-      - name: Verify ELF architecture (${{ matrix.elf_arch }})
+          . "$IDF_PATH/export.sh"
+          python3 tools/aicookie.py build
+          mkdir -p reports
+          cp build/practice-report.json reports/demo.json
+      - name: Build a newly created counter
         shell: bash
         run: |
-          python3 - "${{ matrix.build_dir }}/aicookie_starter.elf" <<'PY'
-          import sys
-          from pathlib import Path
-
-          path = Path(sys.argv[1])
-          try:
-              with path.open("rb") as elf:
-                  header = elf.read(52)
-          except OSError as exc:
-              sys.exit(f"无法读取 ELF: {exc}")
-
-          # ESP32-S3 is little-endian ELF32, with e_machine = EM_XTENSA (94).
-          if len(header) != 52 or header[:7] != b"\x7fELF\x01\x01\x01":
-              sys.exit(f"{path}: 不是有效的 little-endian ELF32 文件")
-          machine = int.from_bytes(header[18:20], "little")
-          if machine != 94:
-              sys.exit(f"{path}: ELF e_machine={machine}，预期为 Xtensa (94)")
-          print(f"{path}: ELF 架构校验通过（Xtensa）")
-          PY
-      - name: Verify firmware artifacts
-        shell: bash
-        run: python3 tools/verify_firmware.py ${{ matrix.build_dir }}
+          . "$IDF_PATH/export.sh"
+          python3 tools/aicookie.py init ci-counter
+          python3 tools/aicookie.py build
+          cp build/practice-report.json reports/counter.json
+      - name: Archive validation reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: starter-practice-reports-${{ github.sha }}
+          path: reports/*.json
+          if-no-files-found: error

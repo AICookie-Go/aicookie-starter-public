@@ -31,6 +31,7 @@ cd "$ROOT"
 
 P0=0
 P1=0
+SIM_SKIPPED=0
 RED=$'\033[31m'; YEL=$'\033[33m'; GRN=$'\033[32m'; RST=$'\033[0m'
 
 pass() { printf '%s  PASS%s  %s\n' "$GRN" "$RST" "$1"; }
@@ -68,6 +69,14 @@ run_static() {
     fi
   else
     fail0 "缺少 tests/test_input_fsm.c"
+  fi
+
+  python3 -m unittest discover -s tests -p 'test_*.py' || fail0 "Python 回归测试失败"
+  local counter_out; counter_out="$(mktemp -d)/test_counter"
+  if cc -std=c11 -Wall -Wextra -Werror tests/test_counter.c -o "$counter_out" && "$counter_out"; then
+    pass "同源计数器主机测试通过"
+  else
+    fail0 "计数器主机测试失败"
   fi
 
   # 3. 玩法规范存在性
@@ -117,6 +126,12 @@ run_firmware() {
     return
   fi
 
+}
+
+run_simulator() {
+  if ! command -v "${ESP_EMU:-$HOME/.local/bin/esp-emu}" >/dev/null 2>&1 && ! command -v esp-emu >/dev/null 2>&1; then
+    echo "Simulator: NOT RUN（缺少 esp-emu）"; SIM_SKIPPED=1; return 0
+  fi
   # 模拟器冒烟：没有 S3 真板时，这是唯一能证明「固件真的能启动」的环节。
   # 它抓过真 bug（降级路径没给 LVGL 注册 display 就建对象 → 建对象即崩），
   # 所以不是可选项。退出码 3 = 本机没装 esp-emu，降级为 P1 提示而非失败。
@@ -125,7 +140,7 @@ run_firmware() {
     bash tools/sim_smoke.sh 20 >/tmp/fw_sim.log 2>&1
     case $? in
       0) pass "S3 固件在 esp-emu 中启动完成且无 panic" ;;
-      3) fail1 "未跑模拟器冒烟：本机缺 esp-emu（见 /tmp/fw_sim.log）" ;;
+      3) echo "Simulator: NOT RUN"; SIM_SKIPPED=1; return 0 ;;
       *) fail0 "S3 固件模拟器冒烟失败（见 /tmp/fw_sim.log）" ;;
     esac
   else
@@ -138,7 +153,7 @@ run_firmware() {
   echo "== 模拟器交互门禁 =="
   if [ -x tools/build_sim.sh ] && [ -x tools/sim_key_demo.sh ]; then
     if bash tools/build_sim.sh >/tmp/fw_simbuild.log 2>&1; then
-      if grep -q '^set(AICOOKIE_PLAY_SRC "landscape_ui.c")' main/CMakeLists.txt; then
+      if grep -qE '^[[:space:]]*set\(AICOOKIE_PLAY_SRC "landscape_ui.c"\)' main/CMakeLists.txt; then
         key_test="tools/sim_key_demo.sh"
       else
         key_test="${AICOOKIE_SIM_KEY_TEST:-tools/sim_press_demo.sh}"
@@ -160,11 +175,13 @@ MODE="${1:-all}"
 case "$MODE" in
   --static)   run_static ;;
   --firmware) run_firmware ;;
-  ""|all|--all) run_static; run_firmware ;;
+  --simulate) run_simulator ;;
+  ""|all|--all) run_static; run_firmware; if [ "$P0" -eq 0 ]; then run_simulator; fi ;;
   *) echo "未知选项: $MODE"; exit 2 ;;
 esac
 
 echo
 printf '结果: P0=%d  P1=%d\n' "$P0" "$P1"
 if [ "$P0" -gt 0 ] || [ "$P1" -gt 0 ]; then exit 1; fi
+if [ "$SIM_SKIPPED" -eq 1 ]; then echo "已运行的检查通过，模拟器 NOT RUN"; exit 3; fi
 printf '%s门禁通过%s\n' "$GRN" "$RST"

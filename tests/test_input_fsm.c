@@ -196,11 +196,37 @@ static void test_key_enum(void)
            "A/B/AUX 值未变（0/1/2）");
     expect(strcmp(input_key_name(INPUT_KEY_AUX2), "AUX2") == 0, "AUX2 打印名");
     expect(strcmp(input_key_name(INPUT_KEY_NONE), "NONE") == 0, "越界回落 NONE");
+    for (int key = INPUT_KEY_NONE; key <= INPUT_KEY_MAX; ++key) {
+        bool expected = key == INPUT_KEY_UP || key == INPUT_KEY_DOWN ||
+                        key == INPUT_KEY_LEFT || key == INPUT_KEY_RIGHT;
+        expect(input_key_is_direction((input_key_t)key) == expected,
+               "只有四向键能索引方向表");
+    }
+}
+
+static void test_all_key_events(void)
+{
+    for (int key = INPUT_KEY_A; key < INPUT_KEY_MAX; ++key) {
+        reset();
+        input_fsm_t f = make_fsm(INPUT_CLICK_IMMEDIATE);
+        at(&f, 0);
+        press(&f, (input_key_t)key, 100);
+        at(&f, 700);
+        at(&f, 1100);
+        at(&f, 1220);
+        release(&f, (input_key_t)key, 1300);
+        expect(count(INPUT_EVT_PRESS) == 1, "每个逻辑键一次 PRESS");
+        expect(count(INPUT_EVT_RELEASE) == 1, "每个逻辑键一次 RELEASE");
+        expect(count(INPUT_EVT_REPEAT) > 0, "每个逻辑键有 REPEAT");
+        for (int i = 0; i < rec.n; ++i)
+            expect(rec.evts[i].key == key, "事件键值与输入一致");
+    }
 }
 
 int main(void)
 {
     test_key_enum();
+    test_all_key_events();
     test_short_click();
     test_long_press();
     test_double_immediate();

@@ -38,7 +38,7 @@ ELF="build/aicookie_starter.elf"
 LOG="build/sim-smoke.log"
 
 # 启动完成的判据：固件在 app_main 末尾打印的 boot 行。
-if grep -q '^set(AICOOKIE_PLAY_SRC "landscape_ui.c")' main/CMakeLists.txt; then
+if grep -qE '^[[:space:]]*set\(AICOOKIE_PLAY_SRC "landscape_ui.c"\)' main/CMakeLists.txt; then
     BOOT_MARKER="aicookie: volume="
 else
     BOOT_MARKER="boot: play="

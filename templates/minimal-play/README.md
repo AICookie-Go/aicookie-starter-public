@@ -23,7 +23,7 @@
 ./tools/sim_press_demo.sh                  # 按下 A，断言画面变化
 ```
 
-完成后 `main/plays/tomato-clock.c` 就是你的玩法，`main/CMakeLists.txt` 的
+完成后 `main/plays/<name>.c` 就是你的玩法，`main/CMakeLists.txt` 的
 `AICOOKIE_PLAY_SRC` 已指向它。
 
 切回仓库自带演示：`./tools/new_play.sh --reset`
@@ -59,9 +59,9 @@
 | 想加 | 去哪看 |
 |---|---|
 | 第二屏 / 多页面切换 | 参照 `main/landscape_ui.c` 的 `show_page()`：建多个 `lv_obj`，切显隐 |
-| 中文界面 | `docs/development/engineering/chinese-font.md`（内置 Montserrat 只有 ASCII） |
+| 中文界面 | `docs/development/engineering/coding-conventions.md`（内置 Montserrat 只有 ASCII） |
 | 存档（掉电保留） | 用 NVS 的独立命名空间，不要写入 Launcher 与系统保留的命名空间 |
-| 声音 | 参照 `main/preview_audio.c`，ES8311 Codec，引脚见 `main/board_pins.h` |
+| 声音 | 待正式 SDK 提供并验收音频适配；Starter 计数器无硬件音频 |
 | 焦点导航（不用手写方向键逻辑） | `input_lvgl_create_group()` + `input_lvgl_bind_group()`，见演示玩法 |
 | 回 Launcher | 接口未定（等官方模板 v1 头文件），先别自己拼地址 |
 

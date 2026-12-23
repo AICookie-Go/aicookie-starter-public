@@ -19,6 +19,7 @@
 #include "freertos/queue.h"
 #include "freertos/task.h"
 #include "esp_log.h"
+#include "counter_core.h"
 
 #ifndef PLAY_NAME
 #define PLAY_NAME "minimal"
@@ -29,12 +30,12 @@ static const char *TAG = "play";
 static QueueHandle_t s_key_queue;
 static lv_obj_t *s_count_label;
 static lv_obj_t *s_hint_label;
-static int s_count;
+static counter_state_t s_state;
 
 static void render_count(void)
 {
     char buf[16];
-    snprintf(buf, sizeof(buf), "%d", s_count);
+    snprintf(buf, sizeof(buf), "%d", s_state.count);
     lv_label_set_text(s_count_label, buf);
 }
 
@@ -48,26 +49,27 @@ static void on_key(const input_event_data_t *evt, void *ctx)
 
     switch (evt->key) {
     case INPUT_KEY_A:
-        s_count++;
+        counter_press(&s_state, COUNTER_A);
         render_count();
         break;
     case INPUT_KEY_B:
-        s_count = 0;
+        counter_press(&s_state, COUNTER_B);
         render_count();
         break;
     case INPUT_KEY_AUX:
         /* 换底色：证明辅助键也接进来了 */
-        lv_obj_set_style_bg_color(lv_scr_act(), lv_color_hex(0xEDEBE2), 0);
+        counter_press(&s_state, COUNTER_AUX);
+        lv_obj_set_style_bg_color(lv_scr_act(), lv_color_hex(s_state.color ? 0xEDEBE2 : 0xF5F4EE), 0);
         break;
     default:
         break;
     }
-    ESP_LOGI(TAG, "key=%s count=%d", input_key_name(evt->key), s_count);
+    ESP_LOGI(TAG, "key=%s count=%d color=%d", input_key_name(evt->key), s_state.count, s_state.color);
 }
 
 /* ===== 改这里 ②：页面长什么样 =====
  * 字体用 LVGL 内置 ASCII，避免中文字库缺字。要中文见
- * docs/development/engineering/chinese-font.md。 */
+ * docs/development/engineering/coding-conventions.md。 */
 static void build_ui(void)
 {
     lv_obj_t *scr = lv_scr_act();
@@ -87,7 +89,7 @@ static void build_ui(void)
     lv_obj_align(s_count_label, LV_ALIGN_CENTER, 0, -10);
 
     s_hint_label = lv_label_create(scr);
-    lv_label_set_text(s_hint_label, "A +1    B reset    AUX color");
+    lv_label_set_text_fmt(s_hint_label, "A +%d    B reset    AUX color", COUNTER_INCREMENT);
     lv_obj_set_style_text_color(s_hint_label, lv_color_hex(0xE85418), 0);
     lv_obj_align(s_hint_label, LV_ALIGN_BOTTOM_MID, 0, -14);
 }

@@ -34,8 +34,8 @@ ELF="build-sim/aicookie_starter.elf"
 COSIM="$ROOT/tools/cosim-tcp.py"
 # 引脚从 board_pins.h 解析，保证 cosim 挂到和固件同一组脚上。
 # 硬编码会在改引脚表后静默失配（表现为出图空白，很容易误判成驱动坏了）。
-CS="$(python3 "$ROOT/tools/pins_from_header.py" cs)"
-DC="$(python3 "$ROOT/tools/pins_from_header.py" dc)"
+CS="$(python3 "$ROOT/tools/pins_from_header.py" cs)" || exit 1
+DC="$(python3 "$ROOT/tools/pins_from_header.py" dc)" || exit 1
 PORT=5591
 CTRL=5592
 SHOT_AFTER=8   # 秒：等 LVGL 把首页画完再截图

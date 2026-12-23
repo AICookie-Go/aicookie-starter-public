@@ -414,7 +414,7 @@ static void handle_key_event(const input_event_data_t *event)
     if (lock_screen) {
         return;
     }
-    if (event->key >= INPUT_KEY_UP) {
+    if (input_key_is_direction(event->key)) {
         if (event->event == INPUT_EVT_PRESS || event->event == INPUT_EVT_REPEAT) {
             int dx = (event->key == INPUT_KEY_RIGHT) - (event->key == INPUT_KEY_LEFT);
             int dy = (event->key == INPUT_KEY_DOWN) - (event->key == INPUT_KEY_UP);

@@ -40,14 +40,23 @@ tools/                          门禁脚本（仓库规则 / 主机测试 / 固
 
 ## 快速上手
 
+第一次试玩只需要 Python 和浏览器。预置计数器运行实际 WebAssembly 玩法逻辑。
+
+```bash
+python3 tools/aicookie.py doctor
+python3 tools/aicookie.py preview
+```
+
+访问终端显示的本地地址。修改计数规则见 `plays/counter/counter_core.h`。更多玩法的预览适配需逐项实现。要修改 C 并实时生成 Wasm，可选安装 WASI SDK 35（独立于 ESP-IDF）。
+
 ```bash
 # 1. 取代码
 git clone https://github.com/AICookie-Go/aicookie-starter-public.git
 cd aicookie-starter-public
 
-# 2. 环境：ESP-IDF 6.0.x（S3 目标）
+# 2. 环境：ESP-IDF 6.0.1（S3 目标）
 #    已装过的直接 source，脚本读 IDF_PATH / IDF_PYTHON_ENV_PATH，不用改任何路径：
-source "$IDF_PATH/export.sh"
+# 若尚未激活，按独立环境教程激活已有 6.0.1
 #    没装过：docs/development/engineering/environment-setup.md
 
 # 3. 最快验证（不需要硬件）
@@ -59,12 +68,12 @@ source "$IDF_PATH/export.sh"
 # 5. 没有板也能看画面、验按键
 ./tools/build_sim.sh
 ./tools/sim_ui_shot.sh build/ui.png      # 出 PNG
-./tools/sim_press_demo.sh                # 按 A，断言画面变化
+./tools/sim_press_demo.sh                # 按 A，验证固件事件与画面
 
 ```
 
 > 先激活本机 ESP-IDF 6.0.1 环境，再运行脚本；
-> 想显式指定可用 `AICOOKIE_IDF_PATH` / `AICOOKIE_PY_ENV` / `AICOOKIE_ROM_ELF_DIR` / `AICOOKIE_XTENSA_BIN`。
+> 可通过已激活环境的 IDF_PATH、IDF_TOOLS_PATH 和 IDF_PYTHON_ENV_PATH 指定已有安装。
 
 工作坊：做到能编译、能模拟验证即可。正式 M1 安装按配套 SDK 和 [M1 创作指南](docs/development/m1-workshop.md) 走 Launcher 玩法安装流程，不使用这里的固件。
 

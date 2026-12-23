@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "kind": "starter-practice",
+  "target": "esp32s3",
+  "esp_idf": "6.0.1",
+  "lvgl": "8.4.0",
+  "practice_factory_bytes": 8388608,
+  "m1_installable": false,
+  "m1_reference_app_limit_bytes": 2400000,
+  "m1_profile": {
+    "name": "M1 four-slot 2026-12-14",
+    "factory_bytes": 3145728,
+    "game_slot_bytes": 3080192,
+    "game_slots": 4,
+    "platform_reference_max_bytes": 2621440,
+    "app_limit_bytes": 2400000
+  }
+}
