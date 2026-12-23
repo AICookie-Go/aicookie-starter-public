@@ -14,6 +14,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # Markdown 相对链接/图片：[text](path) 或 ![alt](path)
 LINK_RE = re.compile(r'!?\[[^\]]*\]\(([^)]+)\)')
+CODE_PATH_RE = re.compile(r'`((?:tools|main|templates|docs|skills|plays)/[^ `<>{}*]+\.(?:sh|py|c|h|md|json|yml))`')
 SKIP_DIRS = {'.git', 'build', 'managed_components', 'node_modules', '__pycache__'}
 
 
@@ -46,6 +47,11 @@ def check_links():
             resolved = os.path.normpath(os.path.join(rel_dir, target))
             if not os.path.exists(resolved):
                 print(f'  [失效] {os.path.relpath(path, ROOT)} -> {target}')
+                bad += 1
+        for match in CODE_PATH_RE.finditer(text):
+            target = match.group(1)
+            if not os.path.exists(os.path.join(ROOT, target)) and not os.path.exists(os.path.join(rel_dir, target)):
+                print(f'  [失效代码路径] {os.path.relpath(path, ROOT)} -> {target}')
                 bad += 1
     if bad == 0:
         print('  所有内部链接有效')

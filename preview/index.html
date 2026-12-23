@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Cookie · 玩法预览</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f2ed;font:15px system-ui,sans-serif;color:#252d29;display:grid;place-items:center;min-height:100vh}main{width:min(100%,480px);padding:24px}header a{font-size:13px;color:#35634a;text-decoration:none;border:1px solid #c5cec4;border-radius:10px;padding:8px}header{display:flex;align-items:center;justify-content:space-between;margin:0 0 18px}h1{font-size:20px;margin:0}small{color:#62675f}.shell{background:#292e2e;padding:20px;border:1px solid #101615;border-radius:28px;box-shadow:0 12px 24px #15201633}.screen{width:100%;aspect-ratio:4/3;background:#f5f4ee;border:5px solid #141b18;border-radius:10px;display:grid;grid-template-rows:1fr 2fr 1fr;padding:16px;align-items:center;color:#141413}.screen b{font-size:clamp(32px,10vw,58px);text-align:center}.hint{text-align:center;color:#b34121;font-size:12px}.controls{display:flex;gap:12px;justify-content:center;margin:22px 0 4px}button{border:0;border-radius:999px;padding:16px 22px;background:#e9e6dc;color:#212925;font:600 15px system-ui;cursor:pointer;touch-action:manipulation}button:first-child{background:#dc5028;color:white}button:active{transform:translateY(2px)}.status{font-size:12px;margin-top:14px;line-height:1.7;overflow-wrap:anywhere}#message{color:#496e50}#version{font-family:monospace}
+</style>
+<main>
+<header><h1>AI Cookie S3</h1><a href="#install">推送到设备</a></header>
+<div class="shell"><div class="screen" id="screen"><span>PLAY // COUNTER</span><b id="count">—</b><span class="hint">A 加分　B 清零　AUX 换色</span></div>
+<div class="controls"><button data-key="0">A</button><button data-key="1">B</button><button data-key="2">AUX</button></div></div>
+<div class="status"><span id="message" role="status">加载玩法中</span><br>运行版本 <span id="version">—</span><br>键盘 A / B / X。此页面用于创作试玩。</div>
+<details id="install"><summary>正式 M1 安装</summary><p>使用匹配的正式 M1 SDK 构建独立应用，然后通过创作者中心私有临时推送。</p><p><code>python3 tools/m1_counter_build.py --sdk /path/to/authorized-sdk --output /path/to/new-build</code></p><a href="https://gameboy-proto.denglema.workers.dev/studio?tab=temp" target="_blank" rel="noopener noreferrer">打开创作者中心</a></details>
+</main>
+<script type="module" src="preview.js"></script>
+</html>

@@ -33,6 +33,7 @@ KEY_MAP = {
     "SIDE2": "BOARD_KEY_SIDE2",
     "POWER": "BOARD_KEY_POWER",
     "AUX": "BOARD_KEY_AUX1",
+    "AUX2": "BOARD_KEY_AUX2",
 }
 
 
@@ -50,6 +51,17 @@ def main() -> int:
         print(f"找不到 {HEADER}", file=sys.stderr)
         return 1
     d = parse(HEADER.read_text(encoding="utf-8"))
+    config = ROOT / "sdkconfig.sim"
+    if not config.is_file() or "CONFIG_AICOOKIE_SIM_PANEL=y" not in config.read_text():
+        print("缺少已构建的仿真配置 sdkconfig.sim", file=sys.stderr)
+        return 1
+    profile = "starter-draft" if d.get("BOARD_PINS_READY") == 1 else "simulation-fallback"
+    if profile == "simulation-fallback":
+        sim = parse((ROOT / "main/board_pins_sim.h").read_text(encoding="utf-8"))
+        for key, value in sim.items():
+            d[key.replace("BOARD_SIM_", "BOARD_")] = value
+        d["BOARD_KEY_AUX1"] = sim["BOARD_SIM_KEY_AUX"]
+        d["BOARD_KEY_AUX2"] = -1
 
     def get(name: str) -> int:
         if name not in d:
@@ -63,13 +75,15 @@ def main() -> int:
         return 2
 
     what = args[0]
-    if what == "cs":
+    if what == "profile":
+        print(profile)
+    elif what == "cs":
         print(get("BOARD_LCD_CS"))
     elif what == "dc":
         print(get("BOARD_LCD_DC"))
     elif what == "key":
         if len(args) < 2:
-            print("用法: pins_from_header.py key <A|B|UP|DOWN|LEFT|RIGHT|SIDE1|SIDE2|POWER|AUX>",
+            print("用法: pins_from_header.py key <A|B|UP|DOWN|LEFT|RIGHT|SIDE1|SIDE2|POWER|AUX|AUX2>",
                   file=sys.stderr)
             return 2
         name = KEY_MAP.get(args[1].upper())

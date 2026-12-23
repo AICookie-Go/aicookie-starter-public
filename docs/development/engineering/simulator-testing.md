@@ -48,14 +48,14 @@
 
 | 文件 | 内容 |
 |---|---|
-| `build/s3-merged.bin` | **交付**用合并镜像（真板一次刷入 / 模拟器运行都用它） |
+| `build/s3-merged.bin` | 普通练习合并镜像（用于模拟和启动检查） |
 | `build-sim/s3-sim-merged.bin` | **仅模拟器**用（打开仿真引脚，见下） |
 | `build/ui.png` | UI 渲染结果 |
 | `build/sim-keys/{1-home,2-focus-moved,3-entered}.png` | 按键导航三步截图 |
 
 ## 仿真引脚：为什么需要、以及它为什么不会污染真板
 
-真板引脚表还没交付，`BOARD_PINS_READY == 0`，固件走降级路径（不注册真面板）。
+公开引脚是草案。当前 BOARD_PINS_READY=1 时使用 starter-draft 配置；模拟器工具通过生成的 sdkconfig.sim 和头文件解析实际引脚。
 但**不出图就验不了 UI**。所以加了一条**只在模拟器下生效**的通道：
 
 - 引脚值在 `main/board_pins_sim.h`，文件头写明「**没有任何硬件依据**」；

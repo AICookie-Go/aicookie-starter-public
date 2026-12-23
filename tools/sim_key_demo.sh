@@ -35,18 +35,19 @@ MERGED="build-sim/s3-sim-merged.bin"
 ELF="build-sim/aicookie_starter.elf"
 COSIM="$ROOT/tools/cosim-tcp.py"
 # 引脚从 board_pins.h 解析，避免脚本与固件漂移
-CS="$(python3 "$ROOT/tools/pins_from_header.py" cs)"
-DC="$(python3 "$ROOT/tools/pins_from_header.py" dc)"
-PIN_A="$(python3 "$ROOT/tools/pins_from_header.py" key A)"
-PIN_AUX="$(python3 "$ROOT/tools/pins_from_header.py" key AUX)"
+CS="$(python3 "$ROOT/tools/pins_from_header.py" cs)" || exit 1
+DC="$(python3 "$ROOT/tools/pins_from_header.py" dc)" || exit 1
+PIN_A="$(python3 "$ROOT/tools/pins_from_header.py" key A)" || exit 1
+PIN_AUX="$(python3 "$ROOT/tools/pins_from_header.py" key AUX)" || exit 1
 PORT=5591; CTRL=5592
 
 ESP_EMU="${ESP_EMU:-$HOME/.local/bin/esp-emu}"
 [ -x "$ESP_EMU" ] || { echo "[keys] 找不到 esp-emu"; exit 3; }
 [ -f "$MERGED" ] || { echo "[keys] 缺少 $MERGED，先跑 tools/build_sim.sh"; exit 2; }
 
-mkdir -p "$OUTDIR"
-rm -f "$OUTDIR"/*.png
+mkdir -p "$OUTDIR" || exit 1
+OUTDIR="$(mktemp -d "$OUTDIR/run.XXXXXXXX")" || exit 1
+echo "本次证据 $OUTDIR"
 LOG="$OUTDIR/emu.log"
 
 "$ESP_EMU" --chip esp32s3 --firmware "$MERGED" --elf "$ELF" \
