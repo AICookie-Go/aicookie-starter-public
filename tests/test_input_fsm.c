@@ -211,9 +211,10 @@ static void test_all_key_events(void)
         input_fsm_t f = make_fsm(INPUT_CLICK_IMMEDIATE);
         at(&f, 0);
         press(&f, (input_key_t)key, 100);
-        at(&f, 500);
-        at(&f, 620);
-        release(&f, (input_key_t)key, 900);
+        at(&f, 700);
+        at(&f, 1100);
+        at(&f, 1220);
+        release(&f, (input_key_t)key, 1300);
         expect(count(INPUT_EVT_PRESS) == 1, "每个逻辑键一次 PRESS");
         expect(count(INPUT_EVT_RELEASE) == 1, "每个逻辑键一次 RELEASE");
         expect(count(INPUT_EVT_REPEAT) > 0, "每个逻辑键有 REPEAT");
