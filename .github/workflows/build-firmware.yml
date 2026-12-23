@@ -33,8 +33,25 @@ jobs:
       - name: Verify ELF architecture (${{ matrix.elf_arch }})
         shell: bash
         run: |
-          file ${{ matrix.build_dir }}/aicookie_starter.elf | grep -qi '${{ matrix.elf_arch }}' \
-            || { echo "ELF 架构不是 ${{ matrix.elf_arch }}，疑似编错目标"; exit 1; }
+          python3 - "${{ matrix.build_dir }}/aicookie_starter.elf" <<'PY'
+          import sys
+          from pathlib import Path
+
+          path = Path(sys.argv[1])
+          try:
+              with path.open("rb") as elf:
+                  header = elf.read(52)
+          except OSError as exc:
+              sys.exit(f"无法读取 ELF: {exc}")
+
+          # ESP32-S3 is little-endian ELF32, with e_machine = EM_XTENSA (94).
+          if len(header) != 52 or header[:7] != b"\x7fELF\x01\x01\x01":
+              sys.exit(f"{path}: 不是有效的 little-endian ELF32 文件")
+          machine = int.from_bytes(header[18:20], "little")
+          if machine != 94:
+              sys.exit(f"{path}: ELF e_machine={machine}，预期为 Xtensa (94)")
+          print(f"{path}: ELF 架构校验通过（Xtensa）")
+          PY
       - name: Verify firmware artifacts
         shell: bash
         run: python3 tools/verify_firmware.py ${{ matrix.build_dir }}
