@@ -31,35 +31,8 @@ IFS="$_ifs"; export PATH="$_clean_path"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TARGET="${1:-all}"
 
-# 环境路径：**优先用环境变量**，所以外部先 `source $IDF_PATH/export.sh` 就能直接用，
-# 不需要改脚本。只有都没设时才回落到用户目录下的示例路径。
-#   IDF_S3   ← $IDF_PATH
-#   PY_S3    ← $IDF_PYTHON_ENV_PATH
-#   ROM_S3   ← $ESP_ROM_ELF_DIR
-#   XTENSA   ← $AICOOKIE_XTENSA_BIN，否则从 PATH 里的 xtensa-esp32s3-elf-gcc 反推
-#
-# 注意：IDF 6.0.1 对 xtensa 工具链做版本校验，必须是 esp-15.2.0_20251204，
-#       不能用别的 .espressif 目录里更高版本的 xtensa（会报 "Tool doesn't match"）。
-IDF_S3="${IDF_PATH:-${AICOOKIE_IDF_PATH:-$HOME/esp/esp-idf-v6.0.1}}"
-PY_S3="${IDF_PYTHON_ENV_PATH:-${AICOOKIE_PY_ENV:-$HOME/.espressif-v6.0.1/python_env/idf6.0_py3.10_env}}"
-ROM_S3="${ESP_ROM_ELF_DIR:-${AICOOKIE_ROM_ELF_DIR:-$HOME/.espressif-v6.0.1/tools/esp-rom-elfs/20241011}}"
-if [ -n "${AICOOKIE_XTENSA_BIN:-}" ]; then
-    XTENSA_S3="$AICOOKIE_XTENSA_BIN"
-elif _gcc="$(command -v xtensa-esp32s3-elf-gcc 2>/dev/null)"; then
-    XTENSA_S3="$(dirname "$_gcc")"
-else
-    XTENSA_S3="$HOME/.espressif-v6.0.1/tools/xtensa-esp-elf/esp-15.2.0_20251204/xtensa-esp-elf/bin"
-fi
-
-check_env() {
-    local label="$1"; shift
-    for p in "$@"; do
-        if [ ! -e "$p" ]; then
-            echo "[$label] 缺少路径: $p" >&2
-            return 1
-        fi
-    done
-}
+# 安装与激活由独立环境指南负责。构建只检查当前环境。
+source "$ROOT/tools/idf_env.sh" || exit 1
 
 # 每个目标用独立的 sdkconfig 文件，避免 set-target 污染共享的 sdkconfig。
 # 注意：-D SDKCONFIG 的值若落在 build/ 里，idf.py 会先创建该目录再跑
@@ -92,11 +65,6 @@ verify_elf() {
 
 build_s3() {
     echo "===== ESP32-S3 / IDF 6.0.1（真目标）====="
-    check_env s3 "$IDF_S3" "$PY_S3/bin/python" "$ROM_S3" || return 1
-    [ -x "$XTENSA_S3/xtensa-esp32s3-elf-gcc" ] || { echo "[s3] 缺 xtensa-esp32s3 编译器（$XTENSA_S3）" >&2; return 1; }
-    export IDF_PATH="$IDF_S3" IDF_PYTHON_ENV_PATH="$PY_S3" ESP_IDF_VERSION=6.0.1
-    export ESP_ROM_ELF_DIR="$ROM_S3"
-    export PATH="$XTENSA_S3:$PY_S3/bin:/opt/homebrew/bin:$PATH"
     cd "$ROOT"
     with_config s3 "$PY_S3/bin/python" "$IDF_PATH/tools/idf.py" -B build -D SDKCONFIG="$ROOT/sdkconfig.s3" set-target esp32s3 build || return 1
     verify_elf build/aicookie_starter.elf 'Xtensa' s3 || return 1

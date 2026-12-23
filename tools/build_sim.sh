@@ -26,25 +26,7 @@ IFS="$_ifs"; export PATH="$_clean_path"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
-IDF_S3="${IDF_PATH:-${AICOOKIE_IDF_PATH:-$HOME/esp/esp-idf-v6.0.1}}"
-PY_S3="${IDF_PYTHON_ENV_PATH:-${AICOOKIE_PY_ENV:-$HOME/.espressif-v6.0.1/python_env/idf6.0_py3.10_env}}"
-ROM_S3="${ESP_ROM_ELF_DIR:-${AICOOKIE_ROM_ELF_DIR:-$HOME/.espressif-v6.0.1/tools/esp-rom-elfs/20241011}}"
-if [ -n "${AICOOKIE_XTENSA_BIN:-}" ]; then
-    XTENSA_S3="$AICOOKIE_XTENSA_BIN"
-elif _gcc="$(command -v xtensa-esp32s3-elf-gcc 2>/dev/null)"; then
-    XTENSA_S3="$(dirname "$_gcc")"
-else
-    XTENSA_S3="$HOME/.espressif-v6.0.1/tools/xtensa-esp-elf/esp-15.2.0_20251204/xtensa-esp-elf/bin"
-fi
-
-for p in "$IDF_S3" "$PY_S3/bin/python" "$ROM_S3"; do
-    [ -e "$p" ] || { echo "[sim-build] 缺少路径: $p" >&2; exit 1; }
-done
-[ -x "$XTENSA_S3/xtensa-esp32s3-elf-gcc" ] || { echo "[sim-build] 缺 xtensa 编译器" >&2; exit 1; }
-
-export IDF_PATH="$IDF_S3" IDF_PYTHON_ENV_PATH="$PY_S3" ESP_IDF_VERSION=6.0.1
-export ESP_ROM_ELF_DIR="$ROM_S3"
-export PATH="$XTENSA_S3:$PY_S3/bin:/opt/homebrew/bin:$PATH"
+source "$ROOT/tools/idf_env.sh" || exit 1
 
 # 仿真开关走 SDKCONFIG_DEFAULTS 追加一份 .defaults（IDF 官方机制：多个 defaults
 # 按顺序合并，后面的覆盖前面的）。

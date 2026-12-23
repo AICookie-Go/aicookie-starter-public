@@ -44,9 +44,9 @@ tools/                          门禁脚本（仓库规则 / 主机测试 / 固
 git clone https://github.com/AICookie-Go/aicookie-starter-public.git
 cd aicookie-starter-public
 
-# 2. 环境：ESP-IDF 6.0.x（S3 目标）
-#    已装过的直接 source，脚本读 IDF_PATH / IDF_PYTHON_ENV_PATH，不用改任何路径：
-source "$IDF_PATH/export.sh"
+# 2. 环境：推荐 ESP-IDF 6.0.1（S3 目标）
+#    打开已激活的 IDF 终端，或 source 已有安装的 export.sh。
+idf.py --version
 #    没装过：docs/development/engineering/environment-setup.md
 
 # 3. 最快验证（不需要硬件）
@@ -64,8 +64,7 @@ source "$IDF_PATH/export.sh"
 idf.py -B build -p /dev/tty.usbmodem* flash monitor
 ```
 
-> 先激活本机 ESP-IDF 6.0.1 环境，再运行脚本；
-> 想显式指定可用 `AICOOKIE_IDF_PATH` / `AICOOKIE_PY_ENV` / `AICOOKIE_ROM_ELF_DIR` / `AICOOKIE_XTENSA_BIN`。
+> 已有 6.0.1 直接复用，其他 6.0.x 先验证兼容性。脚本只检查已激活环境，CI 固定 6.0.1。国内镜像见[环境指南](docs/development/engineering/environment-setup.md)。
 
 ## 做一个新玩法
 
