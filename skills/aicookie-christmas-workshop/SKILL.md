@@ -1,9 +1,11 @@
 ---
 name: aicookie-christmas-workshop
-description: 帮工作坊开发者用 WorkBuddy 为 AICookie M1（ESP32-S3）做玩法；按手头工程选择正确工具链，区分模板编译、模拟器试玩和真机验收。
+description: 仅在用户明确提到圣诞工作坊、Christmas workshop 或该活动会前自检时使用。普通游戏创作、电脑试玩和其他活动不触发。
 ---
 
 # AICookie M1 圣诞创作助手
+
+若用户未明确指定圣诞工作坊，立即退出此流程。在带 workbuddy.py 的项目中按项目 AGENTS.md 直接创作，不读活动文档，不检查活动固件环境。
 
 先读[工作坊飞书指南第 3.3–3.4 节](https://my.feishu.cn/docx/GckGdQwddoydbBxaKQwcyDOLnEg#doxcnGNkUjfl6hKxkFOqIY3zUOb)。活动设备只认 M1（ESP32-S3），没有设备也可以开始。用户明确说“活动前自检”时直接走第 1 节；做玩法时只有用户没给点子才问“你想做什么？”；已描述的玩法直接复述开局、第一次按键、失手重试和玩熟后的新选择，然后继续。
 

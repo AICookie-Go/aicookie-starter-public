@@ -27,3 +27,12 @@ class Distribution(unittest.TestCase):
             path.write_bytes(b"broken")
             with self.assertRaises(ValueError):
                 publish(store.__setitem__, store.__getitem__, folder, "a"*40)
+
+    def test_no_workshop_skill_in_download(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with zipfile.ZipFile(build(Path(tmp))) as z:
+                skills = [key for key in z.namelist() if key.endswith("/SKILL.md")]
+                self.assertEqual(skills, ["AICookie/skills/m1-create/SKILL.md"])
+                for name in ["AICookie/AGENTS.md", *skills]:
+                    self.assertIn(b"--launch", z.read(name))
+                    self.assertNotIn(b"aicookie-christmas-workshop", z.read(name))

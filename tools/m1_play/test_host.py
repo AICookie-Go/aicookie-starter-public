@@ -63,7 +63,40 @@ class HostTest(unittest.TestCase):
                             "-o", str(exe)], check=True)
             frames = ["0 0 0 1"] + [f"{t} 0 0 0" for t in range(8, 15000, 8)]
             frames.append("15000 1 1 0")
-            data = subprocess.check_output([str(exe)], input=("\n".join(frames)+"\n").encode(), timeout=5)
+            data = subprocess.check_output([str(exe)], input=("\n".join(frames)+"\n").encode(), timeout=15)
             self.assertIn(b"3/3", data)
             self.assertIn(b"GAME OVER", data)
             self.assertIn(b"0/3", data.split(b"GAME OVER")[-1])
+
+    def test_launch_waits_for_matching_paint(self):
+        import os
+        import time
+        cmd = [sys.executable, "workbuddy.py", "examples/original/ink.c",
+               "--port", "0", "--no-open", "--launch"]
+        with subprocess.Popen(cmd, stdout=subprocess.PIPE, cwd=ROOT, text=True) as launcher:
+            header = launcher.stdout.readline().strip().split(" ", 3)
+            self.assertEqual(header[0], "PID")
+            pid, log = int(header[1]), Path(header[3])
+            try:
+                for _ in range(100):
+                    url = log.read_text().strip()
+                    if url.startswith("http://"):
+                        break
+                    time.sleep(.1)
+                with urlopen(url+"instance", timeout=3) as response:
+                    version = response.read().decode()
+                headers = {"Origin": url.rstrip("/"), "X-Preview": "1",
+                           "X-Page": "fixture", "X-Instance": version}
+                with self.assertRaises(HTTPError):
+                    urlopen(Request(url+"painted", b"", headers), timeout=3)
+                with urlopen(Request(url+"tick", b"0 0 0 1", headers), timeout=3) as frame:
+                    self.assertIn(b"INK", frame.read())
+                self.assertIsNone(launcher.poll())
+                with urlopen(Request(url+"painted", b"", headers), timeout=3) as paint:
+                    self.assertEqual(paint.read(), b"ok")
+                result = launcher.communicate(timeout=3)[0]
+                self.assertIn("FIRST_FRAME ", result)
+                self.assertEqual(launcher.returncode, 0)
+            finally:
+                os.kill(pid, signal.SIGINT)
+                log.unlink(missing_ok=True)

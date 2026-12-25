@@ -9,3 +9,9 @@
 离线检查可在此目录运行 python3 workbuddy.py examples/original/glow.c。Windows 将 python3 换成 py -3。看到九宫格后用方向键移动，A 翻灯，B 重开。也可以将 glow.c 换成 ink.c 或 falling_star.c。若提示端口占用，可在命令末尾加 --port 0。若已有页面连到同一个预览服务，重新启动时加 --no-open 复用原页面。预览运行可信本地 C 代码，没有沙箱，请勿运行陌生来源的代码。
 
 此包只用于电脑试玩。正式 M1 固件另需对应 SDK，不可直接把电脑程序烧录到掌机。
+
+## 已安装过圣诞工作坊技能
+
+普通创意只需打开当前文件夹。若 WorkBuddy 自动进入旧活动，先在「专家·技能·连接器」中停用旧版 aicookie-christmas-workshop，再开新任务。重新下载试玩包不会替换你的全局技能。新版活动技能只用于明确指定的圣诞活动。
+
+启动器支持 python3 workbuddy.py examples/original/ink.c --launch。默认端口已占用时会为新作选空闲端口。看到 FIRST_FRAME 说明浏览器已绘制非纯色画面。命令输出的秒数仅覆盖启动器到首帧，完整创作耗时还包含模型生成代码的时间。

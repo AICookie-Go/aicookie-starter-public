@@ -1,5 +1,8 @@
 """Offline M1 source preview. Only run reviewed, trusted native code."""
 import argparse
+import errno
+import sys
+import time
 import os
 import uuid
 from collections import OrderedDict
@@ -52,7 +55,7 @@ class Preview(BaseHTTPRequestHandler):
                 return self.send_error(409)
             if not self.server.painted:
                 self.server.painted = True
-                print("FIRST_FRAME", flush=True)
+                print("FIRST_FRAME", int(time.time()*1000), flush=True)
             return self.reply(b"ok")
         try:
             size = int(self.headers["Content-Length"])
@@ -76,8 +79,8 @@ class Preview(BaseHTTPRequestHandler):
                 stop(games.pop(key))
             if len(games) >= 4:
                 stop(games.popitem(last=False)[1])
-            games[key] = subprocess.Popen([str(self.server.exe)], cwd=self.server.exe.parent,
-                                          stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+            games[key] = self.server.prefetched or start_play(self.server.exe)
+            self.server.prefetched = None
         if key not in games:
             return self.send_error(410)
         games.move_to_end(key)
@@ -98,6 +101,11 @@ class Preview(BaseHTTPRequestHandler):
         self.send_error(500)
 
 
+def start_play(exe):
+    return subprocess.Popen([str(exe)], cwd=exe.parent, stdin=subprocess.PIPE,
+                            stdout=subprocess.PIPE)
+
+
 def stop(proc):
     if proc.poll() is None:
         proc.kill()
@@ -106,29 +114,65 @@ def stop(proc):
     proc.stdout.close()
 
 
+def launch(args):
+    """Detach only this preview, keep its diagnostics, and report actual paint."""
+    started = time.monotonic()
+    cmd = [sys.executable, "-u", str(Path(__file__).resolve()), str(args.source.resolve())]
+    if args.port is not None:
+        cmd.extend(["--port", str(args.port)])
+    if args.no_open:
+        cmd.append("--no-open")
+    options = ({"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.DETACHED_PROCESS}
+               if os.name == "nt" else {"start_new_session": True})
+    with tempfile.NamedTemporaryFile(prefix="cookie-", suffix=".log", delete=False) as log:
+        proc = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT,
+                                stdin=subprocess.DEVNULL, **options)
+    print(f"PID {proc.pid} LOG {log.name}", flush=True)
+    while True:
+        content = Path(log.name).read_text(errors="replace")
+        if proc.poll() is not None:
+            raise SystemExit(Path(log.name).read_text(errors="replace") or "预览意外退出")
+        if any(line.startswith("FIRST_FRAME ") for line in content.splitlines()):
+            print(content.strip(), flush=True)
+            print(f"Launch to paint: {time.monotonic()-started:.2f}s")
+            return
+        if time.monotonic() - started > 45:
+            raise SystemExit(content + "未收到首帧确认，先检查浏览器和日志。服务仍运行，不要重复启动。")
+        time.sleep(0.1)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
-    parser.add_argument("--port", type=int, default=56997)
+    parser.add_argument("--port", type=int)
+    parser.add_argument("--launch", action="store_true", help="后台启动并等待浏览器首帧")
     parser.add_argument("--no-open", action="store_true")
     args = parser.parse_args()
     cc = shutil.which(os.getenv("CC", "cc")) or shutil.which("clang") or shutil.which("gcc")
     if not cc or not args.source.is_file() or args.source.suffix != ".c":
         parser.error("需要本机 C 编译器和可信的 .c 文件，见 WORKBUDDY.md")
+    if args.launch:
+        return launch(args)
     with tempfile.TemporaryDirectory() as tmp:
         exe = Path(tmp) / ("play.exe" if os.name == "nt" else "play")
         subprocess.run([cc, "-std=c11", "-O2", "-I", str(ROOT / "open"),
                         str(HOST / "driver.c"), str(args.source.resolve()),
                         "-o", str(exe), "-lm"], check=True, cwd=tmp)
         try:
-            server = HTTPServer(("127.0.0.1", args.port), Preview)
-        except OSError:
-            parser.error("端口不可用，请核对原预览进程，或用 --port 0 选择空闲端口")
+            port = 56997 if args.port is None else args.port
+            server = HTTPServer(("127.0.0.1", port), Preview)
+        except OSError as exc:
+            if args.port is not None or args.no_open or exc.errno != errno.EADDRINUSE:
+                parser.error(f"预览端口不可用，检查原进程或指定 --port 0 ({exc})")
+            server = HTTPServer(("127.0.0.1", 0), Preview)
         with server:
             server.painted = False
             server.instance = uuid.uuid4().hex
             server.games = OrderedDict()
             server.exe = exe
+            # Start the trusted binary while the browser is loading its assets.
+            # The driver waits for input before invoking play_init.
+            server.prefetched = start_play(exe)
             server.origin = f"http://127.0.0.1:{server.server_port}"
             try:
                 print(server.origin + "/", flush=True)
@@ -139,6 +183,8 @@ def main():
             except KeyboardInterrupt:
                 pass
             finally:
+                if server.prefetched is not None:
+                    stop(server.prefetched)
                 for game in server.games.values():
                     stop(game)
 
