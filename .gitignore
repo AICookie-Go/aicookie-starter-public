@@ -29,3 +29,4 @@ tests/build/
 !assets/**/*.bin
 /ideas/
 /dist/
+*.preview.json

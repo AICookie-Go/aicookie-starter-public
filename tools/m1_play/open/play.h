@@ -13,6 +13,12 @@ void play_init(void);
 void play_tick(uint32_t ms, unsigned held, unsigned pressed);
 
 void rect(int x, int y, int w, int h, uint16_t color);
-void text(int x, int y, const char *ascii, uint16_t fg, uint16_t bg);
+void text(int x, int y, const char *utf8, uint16_t fg, uint16_t bg);
 void tone(unsigned hz);
+void click_sound(void);
 void present(int x, int y, int w, int h);
+
+/* Compact, resolution-independent drawing commands for the preview host. */
+void pill(int x,int y,int w,int h,int radius,uint16_t color);
+void disc(int x,int y,int radius,uint16_t color);
+void stroke(int x,int y,int x2,int y2,int thickness,uint16_t color);

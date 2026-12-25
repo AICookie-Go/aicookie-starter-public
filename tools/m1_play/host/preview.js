@@ -58,11 +58,41 @@ function draw(line) {
   if (op === 'r') {
     ctx.fillStyle = color(rest[0]);
     ctx.fillRect(+x,+y,+w,+h);
+  } else if (op === 'b' || op === 'd') {
+    ctx.beginPath();
+    if (op === 'd') ctx.arc(+x,+y,+w,0,2*Math.PI);
+    else ctx.roundRect(+x,+y,+w,+h,+rest[0]);
+    ctx.fillStyle = color(op === 'd' ? h : rest[1]);
+    ctx.fill();
+  } else if (op === 'l') {
+    ctx.beginPath();
+    ctx.moveTo(+x,+y);
+    ctx.lineTo(+w,+h);
+    ctx.lineWidth = +rest[0];
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = color(rest[1]);
+    ctx.stroke();
   } else if (op === 't') {
-    ctx.fillStyle = color(h);
-    ctx.fillRect(+x,+y,rest.join(' ').length*12,16);
-    ctx.fillStyle = color(w);
-    [...rest.join(' ')].forEach((c,i)=>ctx.fillText(c,+x+i*12,+y));
+    let left = +x;
+    for (const c of rest.join(' ')) {
+      const width = c.codePointAt(0) > 127 ? 16 : 12;
+      ctx.fillStyle = color(h);
+      ctx.fillRect(left,+y,width,16);
+      ctx.fillStyle = color(w);
+      ctx.fillText(c,left,+y,width);
+      left += width;
+    }
+  } else if (op === 'k' && audio) {
+    const click = audio.createBuffer(1,Math.ceil(audio.sampleRate*0.034),audio.sampleRate);
+    const samples = click.getChannelData(0);
+    for (let i=0;i<samples.length;i++) {
+      const t = i / audio.sampleRate;
+      samples[i] = (0.27*Math.sin(12300*t)+0.32*(Math.random()-0.5))*Math.exp(-215*t);
+    }
+    const source = audio.createBufferSource();
+    source.buffer = click;
+    source.connect(audio.destination);
+    source.start();
   } else if (op === 'p') {
     display.drawImage(back,+x,+y,+w,+h,+x,+y,+w,+h);
   } else if (op === 'a' && audio) {
@@ -76,7 +106,7 @@ function draw(line) {
   }
 }
 const page = crypto.randomUUID();
-let instance, painted = false;
+let instance, painted = false, failures = 0;
 async function reconnect() {
   try {
     const r = await fetch('/instance',{cache:'no-store',signal:AbortSignal.timeout(2000)});
@@ -92,7 +122,7 @@ async function tick() {
   const body = [Math.floor(performance.now()-start)>>>0,held,pressed,+reset].join(' ');
   pressed = 0;
   try {
-    if (!instance) instance = await (await fetch('/instance')).text();
+    if (!instance) instance = await (await fetch('/instance',{signal:AbortSignal.timeout(5000)})).text();
     const r = await fetch('/tick',{method:'POST',headers:{'X-Preview':'1','X-Page':page,'X-Instance':instance},body,
       signal:AbortSignal.timeout(5000)});
     if (r.status === 409) { location.reload(); return; }
@@ -109,11 +139,18 @@ async function tick() {
         painted = true;
         requestAnimationFrame(() => fetch('/painted',{method:'POST',
           headers:{'X-Preview':'1','X-Page':page,'X-Instance':instance}})
+          .then(r => { if (!r.ok) painted = false; })
           .catch(() => { painted = false; }));
       }
     }
+    failures = 0;
     requestAnimationFrame(tick);
   } catch {
+    if (++failures <= 2) {
+      // Reconnect without replaying the previous button press.
+      setTimeout(tick, failures*500);
+      return;
+    }
     document.querySelector('#waiting').hidden = true;
     status.textContent = '试玩中断，请检查终端后重启预览';
     status.classList.add('error');
