@@ -1,5 +1,7 @@
 # AICookie 创作者仓库（aicookie-starter）
 
+[下载 WorkBuddy 试玩包](https://github.com/AICookie-Go/aicookie-starter-public/releases/latest/download/AICookie-WorkBuddy.zip) · [使用说明](WORKBUDDY.md)
+
 > **先做出一局能玩的，再上掌机。**
 >
 > 这是 AICookie 掌机的**公开创作 Starter**：提供最小固件工程、玩法模板和验证脚本。参加工作坊请先读 [AICookie M1 创作指南](docs/development/m1-workshop.md)，里面有直接复制给 WorkBuddy 或 Codex 的指令。

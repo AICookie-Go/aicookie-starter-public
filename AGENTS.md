@@ -4,6 +4,10 @@
 
 > **正式 AICookie M1 使用须知：** 本公开 Starter（ESP-IDF 6.0.1）用于学习、模板编译和模拟练习。不要上传或烧录本仓产物到正式 M1。正式玩法需从官方 M1 的 `game0` / `game_sdk` 开始，以其配套说明为准。工作坊任务先读 [M1 创作与验证指南](docs/development/m1-workshop.md)。
 
+## 一句话试玩
+
+用户希望原创玩法或电脑预览时，优先按 distribution/AGENTS.md 和 WORKBUDDY.md 执行。此路径不需要固件技能、安装工具链或 USB。
+
 ## 一、必需 AI 技能
 
 以下五个技能是本仓库 AI 辅助开发的必需项：

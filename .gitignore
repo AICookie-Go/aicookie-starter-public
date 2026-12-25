@@ -27,3 +27,5 @@ tests/build/
 *.key
 *.bin
 !assets/**/*.bin
+/ideas/
+/dist/

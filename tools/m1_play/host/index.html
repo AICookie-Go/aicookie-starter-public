@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Cookie 模拟器</title>
+<style>
+*{box-sizing:border-box}
+:root{font:15px/1.5 system-ui,sans-serif;color:#292c27;background:#f5f4f0}
+body{margin:0;padding:16px 18px 24px}
+main{max-width:620px;margin:auto}
+header,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{padding:0 2px 12px}
+h1{font-size:20px;letter-spacing:-.035em;margin:0}
+nav{position:relative}
+button,a,summary{font:inherit;color:inherit}
+button,summary{cursor:pointer}
+.tool{display:grid;place-items:center;width:36px;height:36px;border:1px solid #dad9d2;border-radius:11px;background:#fffefa;text-decoration:none}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+details{position:relative}
+summary{list-style:none}
+summary::-webkit-details-marker{display:none}
+.popup{position:absolute;z-index:3;right:0;top:calc(100% + 8px);width:min(300px,calc(100vw - 36px));padding:15px;background:#fffefa;border:1px solid #dad9d2;border-radius:14px;box-shadow:0 8px 24px #29251b20;font-size:13px}
+.popup p{margin:5px 0;color:#60665d}
+kbd{display:inline-block;border:1px solid #d5d3ca;border-radius:5px;background:#f4f2eb;padding:1px 5px;font:600 12px/1.5 system-ui}
+.stage{overflow:hidden;border:1px solid #dcdad1;border-radius:22px;background:radial-gradient(ellipse at 46% 35%,#fffefa,#e9e7df)}
+.device{position:relative;width:min(100%,600px,max(270px,calc(100dvh - 136px)));aspect-ratio:1;margin:auto}
+.device>img{display:block;width:100%;height:100%;pointer-events:none;user-select:none}
+.lcd{position:absolute;left:20.25%;top:16.75%;width:54%;height:40.55%;background:#111;overflow:hidden}
+#lcd,#screen{display:block;width:100%;height:100%;image-rendering:pixelated}
+[hidden]{display:none!important}main:not([data-runtime="browser"]) .browser-only{display:none!important}
+main:not([data-runtime="arcade"]) .arcade-only{display:none!important}
+main:not([data-runtime]) .canvas-only{display:none!important}
+main[data-runtime] .native-only{display:none!important}
+main[data-runtime="arcade"] .firmware-only{display:none!important}
+#waiting{position:absolute;inset:0;display:grid;place-items:center;color:#c5c8c1;font-size:13px}
+#device-push{background:#386547;color:#fff;border:0;border-radius:9px;padding:8px 12px;white-space:nowrap}
+#device-dialog{border:1px solid #dad9d2;border-radius:14px;padding:17px;max-width:min(90vw,420px)}
+#device-dialog::backdrop{background:#20251e70}#device-dialog h2{font-size:18px;margin-top:0}
+#device-dialog a{display:block;margin:10px 0}#benchmark-output{white-space:pre-wrap;font-size:12px}
+.hit{position:absolute;padding:0;border:0;background:transparent;border-radius:50%;touch-action:none;user-select:none}
+.hit:hover,.hit.held{background:#ffb05a33}
+.hit:focus-visible,.tool:focus-visible{outline:2px solid #427848;outline-offset:2px}
+.pad{position:absolute;left:17.2%;top:64.5%;width:21%;aspect-ratio:1;overflow:hidden;border-radius:50%}
+.pad .hit{inset:0;border-radius:0}
+.up{clip-path:polygon(0 0,100% 0,50% 50%)}
+.right{clip-path:polygon(100% 0,100% 100%,50% 50%)}
+.down{clip-path:polygon(100% 100%,0 100%,50% 50%)}
+.left{clip-path:polygon(0 100%,0 0,50% 50%)}
+.face{width:10.2%;height:10.2%}
+.a{left:72.6%;top:64.3%}.b{left:64.3%;top:74.5%}
+.small{width:6.6%;height:6.6%;top:76.6%}.menu{left:42.9%}.home{left:53.1%}
+footer{padding:0 16px 12px;color:#63685f;font-size:12px;justify-content:flex-start}
+#status:before{content:"";display:inline-block;width:7px;height:7px;margin-right:7px;border-radius:50%;background:#56865e}
+#status.error:before{background:#a64c2b}
+.tools{margin:10px auto 0;width:fit-content;font-size:13px;color:#60665d}
+.tools>summary{display:flex;align-items:center;justify-content:center;gap:7px;width:fit-content;min-height:36px;margin:auto;padding:6px 13px;border:1px solid #dad9d2;border-radius:10px;background:#faf9f5;color:#565d53;transition:background .15s,border-color .15s}
+.tools>summary::after{content:"";width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);margin-top:-3px}
+.tools>summary:hover{background:#eeede7;border-color:#c7c9bf}
+.tools>summary:focus-visible{outline:2px solid #427848;outline-offset:2px}
+.tools[open]>summary::after{transform:rotate(225deg);margin-top:3px}
+.tools[open]{width:100%;padding:12px;border:1px solid #dad9d2;border-radius:12px;background:#fffefa}
+.tools p{margin:6px 0}
+.plain{border:1px solid #dad9d2;border-radius:8px;background:#fffefa;padding:5px 9px}
+@media(max-width:420px){body{padding:12px 10px 18px}h1{font-size:17px}.tool{width:32px;height:32px}}
+</style>
+<main data-runtime="browser">
+<header>
+<h1>AI Cookie</h1>
+<nav aria-label="模拟器工具">
+<button class="tool" id="reset" title="复位" aria-label="复位"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 1 3 6.7M3 5v7h7"/></svg></button>
+<a class="tool" id="download" href="#" download="ai-cookie-s3.png" title="保存屏幕" aria-label="保存屏幕"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="3.5"/></svg></a>
+<details><summary class="tool" title="操作说明" aria-label="操作说明"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.7 2.7 0 0 1 5.3.7c0 1.8-2.8 2.1-2.8 4M12 17h.01"/></svg></summary>
+<div class="popup"><strong>操作模拟器</strong><p>点击或长按机身按键，也可使用键盘。</p>
+<p><kbd>↑ ↓ ← →</kbd> 方向 · <kbd>A / F1</kbd> 确认 · <kbd>B / F2</kbd> 返回</p>
+<p>X / Y 对应 MENU / HOME，具体功能由玩法定义。</p>
+</div></details>
+<button class="browser-only" id="device-push" type="button">推送到设备</button>
+</nav>
+</header>
+<section class="stage" aria-label="可操作的设备">
+<div class="device">
+<img src="/m1-front.png" alt="" draggable="false">
+<div class="lcd"><img class="native-only" id="lcd" alt="S3 固件画面"><canvas class="canvas-only" id="screen" width="320" height="240" aria-label="设备屏幕"></canvas><span class="canvas-only" id="waiting">正在启动</span></div>
+<div class="pad" role="group" aria-label="方向盘">
+<button class="hit up" data-key="UP" aria-label="上"></button><button class="hit left" data-key="LEFT" aria-label="左"></button><button class="hit down" data-key="DOWN" aria-label="下"></button><button class="hit right" data-key="RIGHT" aria-label="右"></button>
+</div>
+<button class="hit face a" data-key="F1" aria-label="A / F1"></button>
+<button class="hit face b" data-key="F2" aria-label="B / F2"></button>
+<button class="hit small menu" data-key="F3" aria-label="MENU / F3"></button>
+<button class="hit small home" data-key="F4" aria-label="HOME / F4"></button>
+</div>
+<footer><span id="status" role="status">连接中</span></footer>
+</section>
+<details class="tools"><summary>创作工具</summary>
+<p>本地源码试玩 · 点击机身按键或使用键盘。同端口重启后自动刷新。</p>
+</details>
+<dialog id="device-dialog"><h2>推送到设备</h2><p>当前为电脑源码预览。此包仅供电脑试玩，正式上机需要配套的 M1 SDK。</p><form method="dialog"><button class="plain">知道了</button></form></dialog>
+</main>
+<script type="module" src="/preview.js"></script>
+</html>
